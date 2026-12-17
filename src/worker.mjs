@@ -1,6 +1,6 @@
 import { DAY, RETENTION_DAYS, deskMasks, extractPezaStories, extractStories, industryNames, readFeed, sources } from './feeds.mjs';
 
-const scanInterval = 30 * 60_000;
+const scanInterval = 15 * 60_000;
 const pageSize = 24;
 const cleanupSchedule = '0 19 * * *';
 
