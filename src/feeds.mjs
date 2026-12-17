@@ -2,12 +2,16 @@ export const DAY = 86_400_000;
 export const RETENTION_DAYS = 90;
 
 export const sources = [
-  { id: 'pna', publisher: 'Philippine News Agency', url: 'https://www.pna.gov.ph/latest.rss', domain: 'pna.gov.ph' },
+  { id: 'context', publisher: 'Context.ph', url: 'https://context.ph/feed/', domain: 'context.ph' },
   { id: 'businessworld', publisher: 'BusinessWorld', url: 'https://www.bworldonline.com/feed/', domain: 'bworldonline.com' },
   { id: 'businessmirror', publisher: 'BusinessMirror', url: 'https://businessmirror.com.ph/feed/', domain: 'businessmirror.com.ph' },
   { id: 'loadstar', publisher: 'The Loadstar', url: 'https://theloadstar.com/feed/', domain: 'theloadstar.com' },
   { id: 'the-logistic-news', publisher: 'The Logistic News', url: 'https://thelogisticnews.com/api/feed.xml', domain: 'thelogisticnews.com' },
   { id: 'portcalls', publisher: 'PortCalls Asia', url: 'https://portcalls.com/feed/', domain: 'portcalls.com' },
+  { id: 'portcalls-aviation', publisher: 'PortCalls Asia · Aviation', url: 'https://portcalls.com/category/aviation/feed/', domain: 'portcalls.com', industry: 'Aviation & Aerospace' },
+  { id: 'dcd', publisher: 'Data Center Dynamics', url: 'https://www.datacenterdynamics.com/en/rss/', domain: 'datacenterdynamics.com', industry: 'DCL' },
+  { id: 'context-health', publisher: 'Context.ph · Health', url: 'https://context.ph/?s=healthcare&feed=rss2', domain: 'context.ph', industry: 'Healthcare' },
+  { id: 'context-energy', publisher: 'Context.ph · Energy', url: 'https://context.ph/category/energy/feed/', domain: 'context.ph', industry: 'New Energy' },
   { id: 'peza', publisher: 'PEZA', url: 'https://www.peza.gov.ph/press-releases', domain: 'peza.gov.ph', format: 'peza' },
   { id: 'boc', publisher: 'Bureau of Customs', url: 'https://customs.gov.ph/feed/', domain: 'customs.gov.ph' },
   { id: 'philstar', publisher: 'Philstar.com', url: 'https://www.philstar.com/rss/business', domain: 'philstar.com' },
@@ -20,9 +24,9 @@ export const deskMasks = Object.freeze({
 const sectors = [
   ['DCL', /\b(?:data cent(?:er|re)s?|hyperscal\w*|colocation|server racks?|liquid.cooling)\b/i,
     'Qualify urgent inbound tooling or replacement components and outbound samples if the project involves local production.'],
-  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance repair and overhaul|mro)\b/i,
+  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance[, ]+repair[, ]+(?:and )?overhaul|mro|airfield|airport (?:project|upgrade|expansion|modernization)|runway (?:upgrade|extension))\b/i,
     'Ask the operator about time-critical tooling, aircraft spares and cross-border repair returns.'],
-  ['Healthcare', /\b(?:hospital|medical devic\w*|medical cent(?:er|re)|pharma\w*|diagnostics?|biotech\w*)\b/i,
+  ['Healthcare', /\b(?:hospital|healthcare|medical network|medical (?:devic\w*|equipment|cent(?:er|re))|multi.specialty cent(?:er|re)|laboratory equipment|clinical laborator\w*|pharma\w*|diagnostics?|biotech\w*|dialysis)\b/i,
     'Check whether equipment suppliers need urgent inbound service parts, calibration tools or recurring supplies.'],
   ['New Energy', /\b(?:renewable energy|solar|offshore wind|wind farm|wind power|battery storage|energy storage|bess|ev assembly|electric vehicle)\b/i,
     'Ask project suppliers about urgent controller, testing and commissioning shipments.'],
@@ -34,9 +38,11 @@ export const industryNames = sectors.map(([name]) => name);
 
 const milestones = [
   ['Groundbreaking', /\b(?:groundbreak\w*|breaks? ground|broke ground)\b/i],
-  ['Procurement', /\b(?:tender|procurement|supplier award|contract award)\b/i],
-  ['Expansion', /\b(?:expan\w*|capacity upgrade|add(?:s|ing)? capacity|new production line)\b/i],
-  ['Facility opening', /\b(?:open(?:s|ed|ing)|inaugurat\w*|commission\w*|start\w* operations)\b/i],
+  ['Procurement', /\b(?:tender|procurement|supplier award|contract award|notice of award)\b/i],
+  ['Expansion', /\b(?:expan\w*|upgrade[sd]?|modernization|add(?:s|ing)? capacity|new production line)\b/i],
+  ['Fit-out and commissioning', /\b(?:fit[ -]?outs?|commissions?|commissioning|energiz\w*)\b/i],
+  ['Facility opening', /\b(?:open(?:s|ed|ing)|inaugurat\w*|commercial operations?|start\w* operations)\b/i],
+  ['Acquisition', /\b(?:acqui\w*|buyout)\b/i],
   ['Investment announcement', /\b(?:invest\w*|launch\w*|lease|build\w*|construct\w*|new plant|new facility|new hub|partnership)\b/i],
 ];
 
@@ -48,6 +54,7 @@ const places = [
   'Calabarzon', 'Luzon', 'Mindanao', 'Visayas',
 ];
 places.push('Zamboanga', 'Valenzuela', 'Calamba', 'Carmona', 'Calapan', 'Dumaguete', 'Tacloban', 'Tagbilaran', 'Cagayan', 'Sagay', 'Sta. Rosa');
+places.push('Biñan', 'Malvar', 'Oroquieta', 'Palauig');
 const specificPlace = new RegExp(`\\b(${places.map(place => place.replace('.', '\\.')).join('|')})\\b`, 'i');
 const local = /\b(?:Philippine\w*|Pinoy|PH|NAIA|Mactan)\b/i;
 const foreignHeadline = /\b(?:in|across) (?:the )?(?:Vietnam|Indonesia|India|Thailand|Malaysia|China|Singapore|Japan|USA|United States|South Korea|Europe|Australia)\b/i;
@@ -85,7 +92,7 @@ function classify(headline, summary, tags, source) {
   const headlineHasCarrier = carrierName.test(headline) ||
     (upsName.test(headline) && !endingInUps.test(headline) && !backupPower.test(context) && (/^UPS\b/.test(headline) || carrierContext.test(context)));
   const taggedCarrier = tags.some(tag => /^(?:DHL(?: Express| Group)?|FedEx(?: Express)?|UPS|United Parcel Service)$/i.test(tag));
-  const carrierInTradeCoverage = ['loadstar', 'portcalls', 'the-logistic-news'].includes(source.id) &&
+  const carrierInTradeCoverage = ['loadstar', 'portcalls', 'portcalls-aviation', 'the-logistic-news'].includes(source.id) &&
     carrierName.test(summary) && carrierContext.test(headline);
   const carrierStory = headlineHasCarrier || taggedCarrier || carrierInTradeCoverage;
   const phLogistics = isLocal && (carrierStory || industry === logisticsSector || localOperator.test(headline)
@@ -109,12 +116,12 @@ function classify(headline, summary, tags, source) {
   else if (paxStory) analysis = 'Track confirmed sites, named investors and procurement milestones before qualifying equipment or component lanes.';
   else if (carrierStory) analysis = 'Compare the reported network, pricing or service change against relevant Express lanes and customer commitments.';
   else if (pezaStory) analysis = 'Identify named locators and operating dates, then qualify import tooling, export samples and urgent spares.';
-  else if (phLogistics) analysis = logisticsSector[2];
+  else if (phLogistics && (!industry || industry === logisticsSector)) analysis = logisticsSector[2];
 
   return {
     place: isLocal ? place ?? 'Philippines' : 'International',
     stage: customsStory ? 'Customs update' : stage ?? (operationChange.test(headline) ? 'Business update' : 'Industry news'),
-    sector: carrierStory || phLogistics ? 'Logistics' : industry?.[0] ?? 'Trade & Investment',
+    sector: carrierStory ? 'Logistics' : industry?.[0] ?? (phLogistics ? 'Logistics' : 'Trade & Investment'),
     analysis, deskMask,
   };
 }
@@ -184,7 +191,7 @@ export function extractStories(xml, source, now) {
     const tags = [...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)]
       .slice(0, 20).map(match => clean(match[1]));
     const coverage = classify(headline, summary, tags, source);
-    if (!coverage) continue;
+    if (!coverage || (source.industry && coverage.sector !== source.industry)) continue;
 
     const atomLink = [...item.matchAll(atomLinkTag)].find(([tag]) => !otherAtomRelations.test(tag));
     const url = canonicalLink(item.match(linkTag)?.[1] ?? atomLink?.[0].match(atomHref)?.[1], source);
