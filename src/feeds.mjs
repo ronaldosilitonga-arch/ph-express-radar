@@ -5,16 +5,29 @@ export const sources = [
   { id: 'context', publisher: 'Context.ph', url: 'https://context.ph/feed/', domain: 'context.ph' },
   { id: 'businessworld', publisher: 'BusinessWorld', url: 'https://www.bworldonline.com/feed/', domain: 'bworldonline.com' },
   { id: 'businessmirror', publisher: 'BusinessMirror', url: 'https://businessmirror.com.ph/feed/', domain: 'businessmirror.com.ph' },
-  { id: 'loadstar', publisher: 'The Loadstar', url: 'https://theloadstar.com/feed/', domain: 'theloadstar.com' },
-  { id: 'the-logistic-news', publisher: 'The Logistic News', url: 'https://thelogisticnews.com/api/feed.xml', domain: 'thelogisticnews.com' },
-  { id: 'portcalls', publisher: 'PortCalls Asia', url: 'https://portcalls.com/feed/', domain: 'portcalls.com' },
-  { id: 'portcalls-aviation', publisher: 'PortCalls Asia · Aviation', url: 'https://portcalls.com/category/aviation/feed/', domain: 'portcalls.com', industry: 'Aviation & Aerospace' },
+  { id: 'loadstar', publisher: 'The Loadstar', url: 'https://theloadstar.com/feed/', domain: 'theloadstar.com', cargoTrade: true },
+  { id: 'the-logistic-news', publisher: 'The Logistic News', url: 'https://thelogisticnews.com/api/feed.xml', domain: 'thelogisticnews.com', cargoTrade: true },
+  { id: 'portcalls', publisher: 'PortCalls Asia', url: 'https://portcalls.com/feed/', domain: 'portcalls.com', cargoTrade: true },
+  { id: 'portcalls-aviation', publisher: 'PortCalls Asia · Aviation', url: 'https://portcalls.com/category/aviation/feed/', domain: 'portcalls.com', industry: 'Aviation & Aerospace', cargoTrade: true },
   { id: 'dcd', publisher: 'Data Center Dynamics', url: 'https://www.datacenterdynamics.com/en/rss/', domain: 'datacenterdynamics.com', industry: 'DCL' },
   { id: 'context-health', publisher: 'Context.ph · Health', url: 'https://context.ph/?s=healthcare&feed=rss2', domain: 'context.ph', industry: 'Healthcare' },
   { id: 'context-energy', publisher: 'Context.ph · Energy', url: 'https://context.ph/category/energy/feed/', domain: 'context.ph', industry: 'New Energy' },
   { id: 'peza', publisher: 'PEZA', url: 'https://www.peza.gov.ph/press-releases', domain: 'peza.gov.ph', format: 'peza' },
   { id: 'boc', publisher: 'Bureau of Customs', url: 'https://customs.gov.ph/feed/', domain: 'customs.gov.ph' },
   { id: 'philstar', publisher: 'Philstar.com', url: 'https://www.philstar.com/rss/business', domain: 'philstar.com' },
+  { id: 'power-ph', publisher: 'Power Philippines', url: 'https://powerphilippines.com/feed/', domain: 'powerphilippines.com', industry: 'New Energy' },
+  { id: 'aboitiz-estates', publisher: 'Aboitiz Economic Estates', url: 'https://www.aboitizeconomicestates.com/feed/', domain: 'aboitizeconomicestates.com', desk: 'investment' },
+  { id: 'mgen', publisher: 'Meralco PowerGen', url: 'https://meralcopowergen.com.ph/feed/', domain: 'meralcopowergen.com.ph', industry: 'New Energy' },
+  { id: 'pv-magazine', publisher: 'pv magazine', url: 'https://www.pv-magazine.com/feed/', domain: 'pv-magazine.com', industry: 'New Energy' },
+  { id: 'energy-storage-news', publisher: 'Energy-Storage.News', url: 'https://www.energy-storage.news/feed/', domain: 'energy-storage.news', industry: 'New Energy' },
+  { id: 'wmedia', publisher: 'W.Media', url: 'https://w.media/feed/', domain: 'w.media', industry: 'DCL' },
+  { id: 'air-cargo-news', publisher: 'Air Cargo News', url: 'https://www.aircargonews.net/feed/', domain: 'aircargonews.net', cargoTrade: true },
+  { id: 'stat-times', publisher: 'The STAT Trade Times', url: 'https://www.stattimes.com/rss', domain: 'stattimes.com', cargoTrade: true },
+  { id: 'air-cargo-week', publisher: 'Air Cargo Week', url: 'https://aircargoweek.com/feed/', domain: 'aircargoweek.com', cargoTrade: true },
+  { id: 'bcda', publisher: 'BCDA', url: 'https://bcda.gov.ph/rss.xml', domain: 'bcda.gov.ph', format: 'bcda' },
+  { id: 'clark-airport', publisher: 'Clark International Airport', url: 'https://clarkinternationalairport.com/feed/', domain: 'clarkinternationalairport.com', industry: 'Aviation & Aerospace' },
+  { id: 'portcalls-customs', publisher: 'PortCalls Asia · Customs & Trade', url: 'https://portcalls.com/category/customs-trade/feed/', domain: 'portcalls.com', desk: 'customs' },
+  { id: 'businessworld-corporate', publisher: 'BusinessWorld · Corporate', url: 'https://bworldonline.com/category/corporate/feed/', domain: 'bworldonline.com', desk: 'investment' },
 ];
 
 export const deskMasks = Object.freeze({
@@ -24,11 +37,11 @@ export const deskMasks = Object.freeze({
 const sectors = [
   ['DCL', /\b(?:data cent(?:er|re)s?|hyperscal\w*|colocation|server racks?|liquid.cooling)\b/i,
     'Qualify urgent inbound tooling or replacement components and outbound samples if the project involves local production.'],
-  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance[, ]+repair[, ]+(?:and )?overhaul|mro|airfield|airport (?:project|upgrade|expansion|modernization)|runway (?:upgrade|extension))\b/i,
+  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance[, ]+repair[, ]+(?:and )?overhaul|mro|airfield|airport (?:project|upgrade|expansion|modernization|contract)|runway (?:upgrade|extension))\b/i,
     'Ask the operator about time-critical tooling, aircraft spares and cross-border repair returns.'],
   ['Healthcare', /\b(?:hospital|healthcare|medical network|medical (?:devic\w*|equipment|cent(?:er|re))|multi.specialty cent(?:er|re)|laboratory equipment|clinical laborator\w*|pharma\w*|diagnostics?|biotech\w*|dialysis)\b/i,
     'Check whether equipment suppliers need urgent inbound service parts, calibration tools or recurring supplies.'],
-  ['New Energy', /\b(?:renewable energy|solar|offshore wind|wind farm|wind power|battery storage|energy storage|bess|ev assembly|electric vehicle)\b/i,
+  ['New Energy', /\b(?:renewable energy|solar|offshore wind|wind farm|wind power|battery storage|energy storage|pumped.storage|bess|ev assembly|electric vehicle)\b/i,
     'Ask project suppliers about urgent controller, testing and commissioning shipments.'],
   ['Logistics', /\b(?:logistics|couriers?|freight forward\w*|parcel delivery|last.mile|express delivery|warehous\w*|fulfill?ment cent(?:er|re)|air cargo|cargo hub|cold chain|distribution cent(?:er|re))\b/i,
     'Qualify cross-border replenishment, urgent spares and returns with the operator or its customers.'],
@@ -38,7 +51,7 @@ export const industryNames = sectors.map(([name]) => name);
 
 const milestones = [
   ['Groundbreaking', /\b(?:groundbreak\w*|breaks? ground|broke ground)\b/i],
-  ['Procurement', /\b(?:tender|procurement|supplier award|contract award|notice of award)\b/i],
+  ['Procurement', /\b(?:tender|procurement|supplier award|contract award|notice of award|(?:bags?|awards?|wins?)\b.{0,65}\b(?:airport|runway|airfield) contract)\b/i],
   ['Expansion', /\b(?:expan\w*|upgrade[sd]?|modernization|add(?:s|ing)? capacity|new production line)\b/i],
   ['Fit-out and commissioning', /\b(?:fit[ -]?outs?|commissions?|commissioning|energiz\w*)\b/i],
   ['Facility opening', /\b(?:open(?:s|ed|ing)|inaugurat\w*|commercial operations?|start\w* operations)\b/i],
@@ -66,7 +79,7 @@ const backupPower = /\b(?:uninterruptible|power supply|battery backup|power back
 const endingInUps = /\b(?:start|scale|roll|pick|follow|set)[ -]UPS\b/i;
 const carrierContext = /\b(?:cargo|courier|parcel|freight|logistics|express|deliver\w*|ship\w*|freighter|network|distribution|aviation|hub|acquisition|earnings|strike)\b/i;
 const localOperator = /\b(?:LBC Express|AP Cargo|2GO|JRS Express|Ninja Van Philippines|J&T Express Philippines|Flash Express Philippines|Lalamove Philippines|Air21)\b/i;
-const industryEvent = /\b(?:airfreight|freighters?|cargo terminal|airport (?:upgrade|expansion)|distribution network|ground handling|shipping lines?|port terminal|inter.island|freight services?|service disruption|service advisory)\b/i;
+const industryEvent = /\b(?:airfreight|freighters?|cargo terminal|airport (?:upgrade|expansion|contract)|distribution network|ground handling|shipping lines?|port terminal|inter.island|freight services?|service disruption|service advisory)\b/i;
 const investmentEvent = /\b(?:invest\w*|factory|manufactur\w*|groundbreak\w*|breaks? ground|new plant|production line|industrial park|economic zones?|ecozones?|capacity expansion|green lane|capital expenditure)\b/i;
 const paxSilica = /\bPax Silica\b/i;
 const peza = /\b(?:PEZA|Philippine Economic Zone Authority)\b/i;
@@ -81,24 +94,25 @@ function classify(headline, summary, tags, source) {
   const context = headline + ' ' + summary;
   const place = specificPlace.exec(headline)?.[1] ?? specificPlace.exec(summary)?.[1];
   const hasPhilippineLink = local.test(context) || Boolean(place) || localOperator.test(context) ||
-    peza.test(context) || source.id === 'boc' || source.id === 'peza';
+    peza.test(context) || source.id === 'boc' || source.id === 'peza' || source.format === 'bcda';
   const foreignOnly = foreignHeadline.test(headline) && !local.test(headline) && !specificPlace.test(headline)
     && !local.test(summary) && !specificPlace.test(summary);
   const isLocal = hasPhilippineLink && !foreignOnly;
-  const industry = sectors.find(([, pattern]) => pattern.test(headline))
-    ?? sectors.find(([, pattern]) => pattern.test(summary));
+  const headlineIndustry = sectors.find(([, pattern]) => pattern.test(headline));
+  const industry = headlineIndustry ?? sectors.find(([, pattern]) => pattern.test(summary));
   const stage = milestones.find(([, pattern]) => pattern.test(headline))?.[0];
 
   const headlineHasCarrier = carrierName.test(headline) ||
     (upsName.test(headline) && !endingInUps.test(headline) && !backupPower.test(context) && (/^UPS\b/.test(headline) || carrierContext.test(context)));
   const taggedCarrier = tags.some(tag => /^(?:DHL(?: Express| Group)?|FedEx(?: Express)?|UPS|United Parcel Service)$/i.test(tag));
-  const carrierInTradeCoverage = ['loadstar', 'portcalls', 'portcalls-aviation', 'the-logistic-news'].includes(source.id) &&
+  const carrierInTradeCoverage = source.cargoTrade &&
     carrierName.test(summary) && carrierContext.test(headline);
   const carrierStory = headlineHasCarrier || taggedCarrier || carrierInTradeCoverage;
-  const phLogistics = isLocal && (carrierStory || industry === logisticsSector || localOperator.test(headline)
+  const phLogistics = isLocal && (carrierStory || headlineIndustry === logisticsSector ||
+    (industry === logisticsSector && Boolean(stage)) || localOperator.test(headline)
     || industryEvent.test(headline) || logisticsSector[1].test(headline)
     || (logisticsInfrastructure.test(headline) && infrastructureChange.test(headline)));
-  const customsStory = isLocal && (source.id === 'boc' || boc.test(context)) &&
+  const customsStory = isLocal && (source.id === 'boc' || source.desk === 'customs' || boc.test(context)) &&
     customsChange.test(headline) && !nonRule.test(headline);
   const paxStory = paxSilica.test(headline) || tags.some(tag => /^Pax Silica$/i.test(tag));
   const pezaStory = isLocal && (source.id === 'peza' || peza.test(headline) || tags.some(tag => /^PEZA$/i.test(tag)) ||
@@ -109,7 +123,7 @@ function classify(headline, summary, tags, source) {
     | (phLogistics ? deskMasks['ph-logistics'] : 0)
     | (investmentStory ? deskMasks.investment : 0) | (paxStory ? deskMasks['pax-silica'] : 0)
     | (pezaStory ? deskMasks.peza : 0) | (customsStory ? deskMasks.customs : 0);
-  if (!deskMask) return null;
+  if (!deskMask || (source.desk && !(deskMask & deskMasks[source.desk]))) return null;
 
   let analysis = industry?.[2] ?? 'Identify the project owner, procurement schedule and likely cross-border shipments.';
   if (customsStory) analysis = 'Review the official issuance for scope and effective date. Confirm any filing or clearance impact with the local customs team.';
@@ -138,7 +152,7 @@ function decode(value) {
 }
 
 function clean(value) {
-  return decode(value).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  return decode(value).replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 }
 
 const titleTag = /<title\b[^>]*>([\s\S]*?)<\/title>/i;
@@ -173,6 +187,16 @@ export function headlineKey(text) {
     .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
+// The BCDA feed wraps its date in Drupal debug comments and publishes local Philippine time.
+function bcdaPublishedAt(item) {
+  const raw = item.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] ?? '';
+  const date = clean(raw).match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\s*-\s*(\d{1,2}):(\d{2})\s*([ap]m)\b/i);
+  if (!date) return NaN;
+  const [, month, day, year, hour, minute, period] = date;
+  return Date.UTC(Number(year), Number(month) - 1, Number(day),
+    Number(hour) % 12 + (period.toLowerCase() === 'pm' ? 12 : 0) - 8, Number(minute));
+}
+
 export function extractStories(xml, source, now) {
   if (!/<(?:rss|feed|rdf:RDF)(?:\s|>)/i.test(xml.slice(0, 12000))) {
     throw new Error('Source did not return RSS or Atom');
@@ -182,8 +206,11 @@ export function extractStories(xml, source, now) {
   for (const match of xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
     if (++scanned > 35 || candidates.length >= 12) break;
     const item = match[2];
-    const headline = clean(item.match(titleTag)?.[1] ?? '').slice(0, 250);
-    const publishedAt = Date.parse(item.match(dateTag)?.[2] ?? '');
+    const title = item.match(titleTag)?.[1] ?? '';
+    const headline = clean(title).slice(0, 250);
+    const publishedAt = source.format === 'bcda'
+      ? bcdaPublishedAt(item)
+      : Date.parse(item.match(dateTag)?.[2] ?? '');
     if (!headline || !Number.isFinite(publishedAt) || publishedAt > now ||
         publishedAt < now - RETENTION_DAYS * DAY) continue;
 
@@ -194,7 +221,10 @@ export function extractStories(xml, source, now) {
     if (!coverage || (source.industry && coverage.sector !== source.industry)) continue;
 
     const atomLink = [...item.matchAll(atomLinkTag)].find(([tag]) => !otherAtomRelations.test(tag));
-    const url = canonicalLink(item.match(linkTag)?.[1] ?? atomLink?.[0].match(atomHref)?.[1], source);
+    const link = source.format === 'bcda'
+      ? title.match(/<a\b[^>]*\bhref\s*=\s*["'](\/news\/[^"']+)["']/i)?.[1]
+      : item.match(linkTag)?.[1] ?? atomLink?.[0].match(atomHref)?.[1];
+    const url = canonicalLink(link, source);
     if (!url) continue;
     const key = headlineKey(headline);
     if (key) candidates.push({
