@@ -6,6 +6,7 @@ export const sources = [
   { id: 'businessworld', publisher: 'BusinessWorld', url: 'https://www.bworldonline.com/feed/', domain: 'bworldonline.com' },
   { id: 'businessmirror', publisher: 'BusinessMirror', url: 'https://businessmirror.com.ph/feed/', domain: 'businessmirror.com.ph' },
   { id: 'loadstar', publisher: 'The Loadstar', url: 'https://theloadstar.com/feed/', domain: 'theloadstar.com' },
+  { id: 'the-logistic-news', publisher: 'The Logistic News', url: 'https://thelogisticnews.com/api/feed.xml', domain: 'thelogisticnews.com' },
   { id: 'portcalls', publisher: 'PortCalls Asia', url: 'https://portcalls.com/feed/', domain: 'portcalls.com' },
   { id: 'peza', publisher: 'PEZA', url: 'https://www.peza.gov.ph/press-releases', domain: 'peza.gov.ph', format: 'peza' },
   { id: 'boc', publisher: 'Bureau of Customs', url: 'https://customs.gov.ph/feed/', domain: 'customs.gov.ph' },
@@ -84,7 +85,7 @@ function classify(headline, summary, tags, source) {
   const headlineHasCarrier = carrierName.test(headline) ||
     (upsName.test(headline) && !endingInUps.test(headline) && !backupPower.test(context) && (/^UPS\b/.test(headline) || carrierContext.test(context)));
   const taggedCarrier = tags.some(tag => /^(?:DHL(?: Express| Group)?|FedEx(?: Express)?|UPS|United Parcel Service)$/i.test(tag));
-  const carrierInTradeCoverage = (source.id === 'loadstar' || source.id === 'portcalls') &&
+  const carrierInTradeCoverage = ['loadstar', 'portcalls', 'the-logistic-news'].includes(source.id) &&
     carrierName.test(summary) && carrierContext.test(headline);
   const carrierStory = headlineHasCarrier || taggedCarrier || carrierInTradeCoverage;
   const phLogistics = isLocal && (carrierStory || industry === logisticsSector || localOperator.test(headline)
