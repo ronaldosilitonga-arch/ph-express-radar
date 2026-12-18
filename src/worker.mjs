@@ -1,4 +1,4 @@
-import { DAY, RETENTION_DAYS, deskMasks, extractPezaStories, extractStories, industryNames, readFeed, sources } from './feeds.mjs';
+import { DAY, RETENTION_DAYS, deskMasks, extractPezaStories, extractStories, industryNames, legacyDeskMask, readFeed, sources, watchlistSources } from './feeds.mjs';
 
 const scanInterval = 15 * 60_000;
 const pageSize = 24;
@@ -26,10 +26,8 @@ async function serveStories(request, env, now) {
     where.push('sector = ?');
     args.push(sector);
   }
-  if (desk) {
-    where.push('(desk_mask & ?) != 0');
-    args.push(deskMasks[desk]);
-  }
+  where.push('(desk_mask & ?) != 0');
+  args.push(desk ? deskMasks[desk] : legacyDeskMask);
   if (query) {
     where.push("instr(lower(headline || ' ' || place || ' ' || analysis || ' ' || publisher || ' ' || stage || ' ' || sector), ?) > 0");
     args.push(query);
@@ -56,7 +54,7 @@ async function serveStories(request, env, now) {
   return Response.json({
     stories,
     nextCursor: storyRows.results.length > pageSize ? `${last.publishedAt}:${last.id}` : null,
-    sources: sources.map(source => ({
+    sources: [...sources, ...watchlistSources].map(source => ({
       publisher: source.publisher, lastAttempt: statuses.get(source.id)?.lastAttempt ?? null,
       lastSuccess: statuses.get(source.id)?.lastSuccess ?? null,
       failed: Boolean(statuses.get(source.id)?.error),
@@ -67,7 +65,10 @@ async function serveStories(request, env, now) {
 const insertStory = `
   INSERT INTO stories (url, headline_key, headline, publisher, sector, place, stage, analysis, published_at, desk_mask)
   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  ON CONFLICT DO UPDATE SET desk_mask = stories.desk_mask | excluded.desk_mask
+  ON CONFLICT DO UPDATE SET
+    sector = CASE WHEN (stories.desk_mask & ${legacyDeskMask}) = 0
+      AND (excluded.desk_mask & ${legacyDeskMask}) != 0 THEN excluded.sector ELSE stories.sector END,
+    desk_mask = stories.desk_mask | excluded.desk_mask
   WHERE (stories.desk_mask & excluded.desk_mask) != excluded.desk_mask
 `;
 const updateStatus = `
@@ -118,7 +119,11 @@ export default {
       await env.DB.prepare('DELETE FROM stories WHERE published_at < ?').bind(now - RETENTION_DAYS * DAY).run();
       return;
     }
-    const source = sources[Math.floor(now / scanInterval) % sources.length];
-    await refreshSource(env.DB, source, now);
+    const slot = Math.floor(now / scanInterval);
+    const watchlistIndex = (slot * 2) % watchlistSources.length;
+    const selectedSources = [sources[slot % sources.length], ...watchlistSources.slice(watchlistIndex, watchlistIndex + 2)];
+    const checks = await Promise.allSettled(selectedSources.map(source => refreshSource(env.DB, source, now)));
+    const failures = checks.filter(result => result.status === 'rejected');
+    if (failures.length) throw new AggregateError(failures.map(result => result.reason), 'Source checks failed');
   },
 };

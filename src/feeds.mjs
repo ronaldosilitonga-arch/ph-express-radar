@@ -1,3 +1,5 @@
+import { watchlistCoverage, watchlistMasks } from './watchlists.mjs';
+
 export const DAY = 86_400_000;
 export const RETENTION_DAYS = 90;
 
@@ -30,8 +32,19 @@ export const sources = [
   { id: 'businessworld-corporate', publisher: 'BusinessWorld · Corporate', url: 'https://bworldonline.com/category/corporate/feed/', domain: 'bworldonline.com', desk: 'investment' },
 ];
 
+export const watchlistSources = [
+  { id: 'nvidia-blog', publisher: 'NVIDIA Blog', url: 'https://blogs.nvidia.com/feed/', domain: 'nvidia.com', aiPublisher: true },
+  { id: 'google-ai', publisher: 'Google AI', url: 'https://blog.google/innovation-and-ai/technology/ai/rss/', domain: 'blog.google', globalAi: true },
+  { id: 'openai-news', publisher: 'OpenAI', url: 'https://openai.com/news/rss.xml', domain: 'openai.com', globalAi: true },
+  { id: 'aws-news', publisher: 'AWS News Blog', url: 'https://aws.amazon.com/blogs/aws/feed/', domain: 'amazon.com', globalAi: true },
+  { id: 'techcrunch-ai', publisher: 'TechCrunch · AI', url: 'https://techcrunch.com/category/artificial-intelligence/feed/', domain: 'techcrunch.com' },
+  { id: 'dof-news', publisher: 'Philippine Department of Finance', url: 'https://www.dof.gov.ph/feed/', domain: 'dof.gov.ph' },
+].map(source => ({ ...source, watchlistOnly: true }));
+
+export const legacyDeskMask = 63;
 export const deskMasks = Object.freeze({
   investment: 1, 'ph-logistics': 2, carriers: 4, 'pax-silica': 8, peza: 16, customs: 32,
+  ...watchlistMasks,
 });
 
 const sectors = [
@@ -119,11 +132,26 @@ function classify(headline, summary, tags, source) {
     (peza.test(summary) && (investmentEvent.test(headline) || /\b(?:locators?|ecozones?)\b/i.test(headline))));
   const investmentStory = isLocal && Boolean((stage && industry) || investmentEvent.test(headline) ||
     (phLogistics && logisticsInfrastructure.test(headline) && infrastructureChange.test(headline)) || paxStory || pezaStory);
-  const deskMask = (carrierStory ? deskMasks.carriers : 0)
+  const legacyMask = (carrierStory ? deskMasks.carriers : 0)
     | (phLogistics ? deskMasks['ph-logistics'] : 0)
     | (investmentStory ? deskMasks.investment : 0) | (paxStory ? deskMasks['pax-silica'] : 0)
     | (pezaStory ? deskMasks.peza : 0) | (customsStory ? deskMasks.customs : 0);
-  if (!deskMask || (source.desk && !(deskMask & deskMasks[source.desk]))) return null;
+  const sector = carrierStory ? 'Logistics' : industry?.[0] ?? (phLogistics ? 'Logistics' : 'Trade & Investment');
+  const watchlists = watchlistCoverage(headline, summary, tags, source, isLocal);
+  const eligibleLegacy = !source.watchlistOnly
+    && (!source.industry || sector === source.industry)
+    && (!source.desk || (legacyMask & deskMasks[source.desk]));
+  const originalMask = eligibleLegacy ? legacyMask : 0;
+  const deskMask = originalMask | watchlists.deskMask;
+  if (!deskMask) return null;
+
+  if (!originalMask) {
+    return {
+      ...watchlists,
+      place: isLocal ? place ?? 'Philippines' : watchlists.place,
+      stage: stage ?? (operationChange.test(headline) ? 'Business update' : 'Industry news'),
+    };
+  }
 
   let analysis = industry?.[2] ?? 'Identify the project owner, procurement schedule and likely cross-border shipments.';
   if (customsStory) analysis = 'Review the official issuance for scope and effective date. Confirm any filing or clearance impact with the local customs team.';
@@ -135,7 +163,7 @@ function classify(headline, summary, tags, source) {
   return {
     place: isLocal ? place ?? 'Philippines' : 'International',
     stage: customsStory ? 'Customs update' : stage ?? (operationChange.test(headline) ? 'Business update' : 'Industry news'),
-    sector: carrierStory ? 'Logistics' : industry?.[0] ?? (phLogistics ? 'Logistics' : 'Trade & Investment'),
+    sector,
     analysis, deskMask,
   };
 }
@@ -202,9 +230,10 @@ export function extractStories(xml, source, now) {
     throw new Error('Source did not return RSS or Atom');
   }
   const candidates = [];
+  const watchlistCandidates = [];
   let scanned = 0;
   for (const match of xml.matchAll(/<(item|entry)(?:\s[^>]*)?>([\s\S]*?)<\/\1\s*>/gi)) {
-    if (++scanned > 35 || candidates.length >= 12) break;
+    if (++scanned > 35) break;
     const item = match[2];
     const title = item.match(titleTag)?.[1] ?? '';
     const headline = clean(title).slice(0, 250);
@@ -218,7 +247,7 @@ export function extractStories(xml, source, now) {
     const tags = [...item.matchAll(/<category\b[^>]*>([\s\S]*?)<\/category>/gi)]
       .slice(0, 20).map(match => clean(match[1]));
     const coverage = classify(headline, summary, tags, source);
-    if (!coverage || (source.industry && coverage.sector !== source.industry)) continue;
+    if (!coverage) continue;
 
     const atomLink = [...item.matchAll(atomLinkTag)].find(([tag]) => !otherAtomRelations.test(tag));
     const link = source.format === 'bcda'
@@ -227,11 +256,14 @@ export function extractStories(xml, source, now) {
     const url = canonicalLink(link, source);
     if (!url) continue;
     const key = headlineKey(headline);
-    if (key) candidates.push({
-      url, key, headline, publisher: source.publisher, publishedAt, ...coverage,
-    });
+    if (!key) continue;
+    const legacyStory = Boolean(coverage.deskMask & legacyDeskMask);
+    const destination = legacyStory && candidates.length < 12 ? candidates : watchlistCandidates;
+    if (destination.length >= 12 || (destination === watchlistCandidates && !(coverage.deskMask & ~legacyDeskMask))) continue;
+    if (destination === watchlistCandidates) coverage.deskMask &= ~legacyDeskMask;
+    destination.push({ url, key, headline, publisher: source.publisher, publishedAt, ...coverage });
   }
-  return candidates;
+  return [...candidates, ...watchlistCandidates];
 }
 
 export function extractPezaStories(html, source, now) {
