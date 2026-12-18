@@ -1,3 +1,4 @@
+import { eventFamily, usefulAngle } from './editorial.mjs';
 import { DAY, RETENTION_DAYS, deskMasks, extractPezaStories, extractStories, industryNames, legacyDeskMask, readFeed, sources, watchlistSources } from './feeds.mjs';
 
 const scanInterval = 15 * 60_000;
@@ -20,7 +21,10 @@ async function serveStories(request, env, now) {
     return Response.json({ error: 'Invalid filters' }, { status: 400 });
   }
 
-  const where = ['published_at BETWEEN ? AND ?'];
+  const where = [
+    'published_at BETWEEN ? AND ?',
+    "NOT (sector = 'Logistics' AND headline_key LIKE 'property lending may pick up in %')",
+  ];
   const args = [now - days * DAY, now];
   if (sector) {
     where.push('sector = ?');
@@ -29,26 +33,57 @@ async function serveStories(request, env, now) {
   where.push('(desk_mask & ?) != 0');
   args.push(desk ? deskMasks[desk] : legacyDeskMask);
   if (query) {
-    where.push("instr(lower(headline || ' ' || place || ' ' || analysis || ' ' || publisher || ' ' || stage || ' ' || sector), ?) > 0");
+    where.push("instr(lower(headline || ' ' || place || ' ' || publisher), ?) > 0");
     args.push(query);
   }
+  let pageFilter = '';
   if (cursor) {
     const [date, id] = cursor.split(':').map(Number);
-    where.push('(published_at, id) < (?, ?)');
+    pageFilter = ' AND (published_at, id) < (?, ?)';
     args.push(date, id);
   }
 
   const storiesQuery = env.DB.prepare(`
-    SELECT id, url, headline, publisher, sector, place, stage, analysis, desk_mask AS deskMask, published_at AS publishedAt
-    FROM stories WHERE ${where.join(' AND ')}
-    ORDER BY published_at DESC, id DESC LIMIT ?
+    WITH tagged AS (
+      SELECT *, ${eventFamily} AS family
+      FROM stories WHERE ${where.join(' AND ')}
+    ), gaps AS (
+      SELECT *, published_at - lag(published_at) OVER (PARTITION BY family ORDER BY published_at, id) AS gap
+      FROM tagged
+    ), events AS (
+      SELECT *, sum(CASE WHEN gap > ${4 * DAY} THEN 1 ELSE 0 END)
+        OVER (PARTITION BY family ORDER BY published_at, id ROWS UNBOUNDED PRECEDING) AS edition
+      FROM gaps
+    ), ranked AS (
+      SELECT *, row_number() OVER (PARTITION BY family, edition ORDER BY published_at DESC, id DESC) AS position
+      FROM events
+    ), page AS (
+      SELECT * FROM ranked WHERE position = 1${pageFilter}
+      ORDER BY published_at DESC, id DESC LIMIT ?
+    )
+    SELECT page.id, page.url, page.headline, page.publisher, page.sector, page.place, page.stage,
+      page.analysis, page.desk_mask AS deskMask, page.published_at AS publishedAt,
+      CASE WHEN page.family NOT LIKE 'article-%' THEN (
+        SELECT json_group_array(json_object('url', url, 'publisher', publisher, 'headline', headline, 'analysis', analysis))
+        FROM ranked AS alternate
+        WHERE alternate.family = page.family AND alternate.edition = page.edition AND alternate.position BETWEEN 2 AND 9
+      ) END AS coverage
+    FROM page ORDER BY page.published_at DESC, page.id DESC
   `).bind(...args, pageSize + 1);
 
   const [storyRows, statusRows] = await env.DB.batch([
     storiesQuery,
     env.DB.prepare('SELECT id, last_attempt AS lastAttempt, last_success AS lastSuccess, error FROM feed_sources'),
   ]);
-  const stories = storyRows.results.slice(0, pageSize);
+  const stories = storyRows.results.slice(0, pageSize).map(({coverage, analysis, ...story}) => {
+    const alternateReports = coverage ? JSON.parse(coverage) : [];
+    const angle = usefulAngle(analysis) || alternateReports.map(report => usefulAngle(report.analysis)).find(Boolean) || '';
+    return {
+      ...story,
+      analysis: angle,
+      coverage: alternateReports.map(({url, publisher, headline}) => ({url, publisher, headline})),
+    };
+  });
   const last = stories.at(-1);
   const statuses = new Map(statusRows.results.map(status => [status.id, status]));
   return Response.json({

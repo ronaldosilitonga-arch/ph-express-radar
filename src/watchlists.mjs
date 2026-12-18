@@ -82,12 +82,6 @@ export function watchlistCoverage(headline, summary, tags, source, isLocal) {
       (regionalProject ? mask['sea-data-centers'] : 0) | (express ? mask['dhl-express'] : 0),
     place: regionalProject ? country || 'Southeast Asia' : phSite || country || 'International',
     sector: regionalProject ? 'DCL' : express ? 'Logistics' : 'Technology',
-    analysis: regionalProject
-      ? 'Check project stage, power availability and procurement timing. Qualify equipment shipments and critical spares.'
-      : express
-        ? 'Check published route, timing or service details for any impact on relevant Express lanes.'
-        : phTech
-          ? 'Check the local site, production timeline and demand for tooling, samples or urgent parts.'
-          : 'Check whether the announcement changes infrastructure capacity, procurement or supplier demand.',
+    analysis: '',
   };
 }

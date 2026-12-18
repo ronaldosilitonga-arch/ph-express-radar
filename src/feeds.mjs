@@ -44,20 +44,16 @@ export const watchlistSources = [
 export const legacyDeskMask = 63;
 export const deskMasks = Object.freeze({
   investment: 1, 'ph-logistics': 2, carriers: 4, 'pax-silica': 8, peza: 16, customs: 32,
+  policy: 8 | 16 | 32,
   ...watchlistMasks,
 });
 
 const sectors = [
-  ['DCL', /\b(?:data cent(?:er|re)s?|hyperscal\w*|colocation|server racks?|liquid.cooling)\b/i,
-    'Qualify urgent inbound tooling or replacement components and outbound samples if the project involves local production.'],
-  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance[, ]+repair[, ]+(?:and )?overhaul|mro|airfield|airport (?:project|upgrade|expansion|modernization|contract)|runway (?:upgrade|extension))\b/i,
-    'Ask the operator about time-critical tooling, aircraft spares and cross-border repair returns.'],
-  ['Healthcare', /\b(?:hospital|healthcare|medical network|medical (?:devic\w*|equipment|cent(?:er|re))|multi.specialty cent(?:er|re)|laboratory equipment|clinical laborator\w*|pharma\w*|diagnostics?|biotech\w*|dialysis)\b/i,
-    'Check whether equipment suppliers need urgent inbound service parts, calibration tools or recurring supplies.'],
-  ['New Energy', /\b(?:renewable energy|solar|offshore wind|wind farm|wind power|battery storage|energy storage|pumped.storage|bess|ev assembly|electric vehicle)\b/i,
-    'Ask project suppliers about urgent controller, testing and commissioning shipments.'],
-  ['Logistics', /\b(?:logistics|couriers?|freight forward\w*|parcel delivery|last.mile|express delivery|warehous\w*|fulfill?ment cent(?:er|re)|air cargo|cargo hub|cold chain|distribution cent(?:er|re))\b/i,
-    'Qualify cross-border replenishment, urgent spares and returns with the operator or its customers.'],
+  ['DCL', /\b(?:data cent(?:er|re)s?|hyperscal\w*|colocation|server racks?|liquid.cooling)\b/i],
+  ['Aviation & Aerospace', /\b(?:aerospace|aircraft|avionics|hangar|maintenance[, ]+repair[, ]+(?:and )?overhaul|mro|airfield|airport (?:project|upgrade|expansion|modernization|contract)|runway (?:upgrade|extension))\b/i],
+  ['Healthcare', /\b(?:hospital|healthcare|medical network|medical (?:devic\w*|equipment|cent(?:er|re))|multi.specialty cent(?:er|re)|laboratory equipment|clinical laborator\w*|pharma\w*|diagnostics?|biotech\w*|dialysis)\b/i],
+  ['New Energy', /\b(?:renewable energy|solar|offshore wind|wind farm|wind power|battery storage|energy storage|pumped.storage|bess|ev assembly|electric vehicle)\b/i],
+  ['Logistics', /\b(?:logistics|couriers?|freight forward\w*|parcel delivery|last.mile|express delivery|warehous\w*|fulfill?ment cent(?:er|re)|air cargo|cargo hub|cold chain|distribution cent(?:er|re))\b/i],
 ];
 
 export const industryNames = sectors.map(([name]) => name);
@@ -105,6 +101,9 @@ const operationChange = /\b(?:acqui\w*|surcharg\w*|cutoffs?|new routes?|new flig
 
 function classify(headline, summary, tags, source) {
   const context = headline + ' ' + summary;
+  const lendingHeadline = /\b(?:property|real estate|housing|mortgage|home)\b/i.test(headline)
+    && /\b(?:lending|mortgages?|home loans?|property loans?|housing loans?)\b/i.test(headline);
+  if (lendingHeadline && !logisticsSector[1].test(headline) && !industryEvent.test(headline)) return null;
   const place = specificPlace.exec(headline)?.[1] ?? specificPlace.exec(summary)?.[1];
   const hasPhilippineLink = local.test(context) || Boolean(place) || localOperator.test(context) ||
     peza.test(context) || source.id === 'boc' || source.id === 'peza' || source.format === 'bcda';
@@ -153,18 +152,11 @@ function classify(headline, summary, tags, source) {
     };
   }
 
-  let analysis = industry?.[2] ?? 'Identify the project owner, procurement schedule and likely cross-border shipments.';
-  if (customsStory) analysis = 'Review the official issuance for scope and effective date. Confirm any filing or clearance impact with the local customs team.';
-  else if (paxStory) analysis = 'Track confirmed sites, named investors and procurement milestones before qualifying equipment or component lanes.';
-  else if (carrierStory) analysis = 'Compare the reported network, pricing or service change against relevant Express lanes and customer commitments.';
-  else if (pezaStory) analysis = 'Identify named locators and operating dates, then qualify import tooling, export samples and urgent spares.';
-  else if (phLogistics && (!industry || industry === logisticsSector)) analysis = logisticsSector[2];
-
   return {
     place: isLocal ? place ?? 'Philippines' : 'International',
     stage: customsStory ? 'Customs update' : stage ?? (operationChange.test(headline) ? 'Business update' : 'Industry news'),
     sector,
-    analysis, deskMask,
+    analysis: '', deskMask,
   };
 }
 
