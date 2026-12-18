@@ -62,7 +62,7 @@ input{width:174px}
 .empty{border-top:1px solid var(--rule);margin:0;padding-top:18px;color:var(--muted)}
 .empty button{background:none;color:var(--accent);font:inherit;font-weight:700;border:0;padding:4px 0;margin-left:6px;cursor:pointer;text-decoration:underline}
 footer{border-top:1px solid var(--rule);background:var(--subtle);padding:16px 0;font-size:.75rem;color:var(--muted)}
-@media(max-width:1160px){.edition-bar{display:block}.search-controls{border-top:1px solid var(--rule);padding:9px 0}}
+@media(max-width:1360px){.edition-bar{display:block}.search-controls{border-top:1px solid var(--rule);padding:9px 0}}
 @media(max-width:830px){.wrap{width:calc(100% - 42px)}.front-page{gap:20px;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}.brief{padding-left:20px}}
 @media(max-width:640px){.wrap{width:calc(100% - 32px)}.masthead{padding-top:12px}.mast-meta{padding-bottom:9px}.brand{padding:19px 0 16px}.brand p{font-size:.83rem}.mast-meta time{font-size:.69rem}main{padding-top:18px;padding-bottom:38px}.front-page{display:block}.cover img{aspect-ratio:1.62}.lead .headline{max-width:none}.brief{border-left:0;margin-top:27px;padding-left:0}.feed-header{align-items:start;flex-direction:column}.search-controls{width:100%}.search-controls label:first-child{flex:1 1 150px}input{width:100%}.story-list article{grid-template-columns:1fr;gap:4px}.story-list .meta{flex-direction:row;gap:3px 8px}}
 @media(max-width:345px){.brand h1{font-size:2.58rem}}
@@ -95,6 +95,9 @@ footer{border-top:1px solid var(--rule);background:var(--subtle);padding:16px 0;
         <label><span class="visually-hidden">Industry</span><select id="industry">
           <option value="">All industries</option><option>Logistics</option><option>DCL</option>
           <option>Healthcare</option><option>New Energy</option><option>Aviation &amp; Aerospace</option>
+        </select></label>
+        <label><span class="visually-hidden">Watchlist</span><select id="watchlist">
+          <option value="">Watchlists</option>
         </select></label>
         <label><span class="visually-hidden">Publication date range</span><select id="period">
           <option value="90">Last 90 days</option><option value="60">Last 60 days</option>
@@ -155,6 +158,16 @@ const desks = [
   ] },
 ];
 
+const watchlists = [
+  { key: 'global-ai', title: 'Global AI & Cloud' },
+  { key: 'ph-tech', title: 'PH Tech & Manufacturing' },
+  { key: 'sea-data-centers', title: 'Southeast Asia Data Centers' },
+  { key: 'dhl-express', title: 'DHL Express', links: [
+    ['DHL Philippines newsroom', 'https://www.dhl.com/ph-en/home/press.html'],
+  ] },
+];
+
+const watchlist = document.querySelector('#watchlist');
 const categories = document.querySelector('#categories');
 const search = document.querySelector('#search');
 const industry = document.querySelector('#industry');
@@ -230,6 +243,7 @@ function story(update, placement) {
 
 function selectDesk(selected) {
   desk = selected;
+  watchlist.value = watchlists.includes(selected) ? desk.key : '';
   for (const button of categories.children) {
     button.setAttribute('aria-pressed', String(button.dataset.desk === desk.key));
   }
@@ -362,6 +376,13 @@ period.addEventListener('change', () => {
 industry.addEventListener('change', () => {
   window.clearTimeout(debounce);
   load();
+});
+for (const edition of watchlists) {
+  watchlist.add(new Option(edition.title, edition.key));
+}
+watchlist.addEventListener('change', () => {
+  industry.value = '';
+  selectDesk(watchlists.find(edition => edition.key === watchlist.value) ?? desks[0]);
 });
 loadMore.addEventListener('click', () => load(true));
 selectDesk(desks[0]);
